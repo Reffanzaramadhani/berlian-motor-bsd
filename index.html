@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berlian Motor BSD — Sistem Manajemen Bengkel</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], display: ['Playfair Display', 'Georgia', 'serif'] },
+                    colors: {
+                        velvet: { 950: '#060a12', 900: '#0b1322', 800: '#111d33', 700: '#1c2e4f' },
+                        sapphire: { 100: '#e0f2fe', 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' }
+                    },
+                    boxShadow: { 
+                        'premium': '0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(14, 165, 233, 0.05)', 
+                        'glow-sapphire': '0 0 25px rgba(14, 165, 233, 0.2)',
+                        'glow-emerald': '0 0 25px rgba(52, 211, 153, 0.15)',
+                        'glow-red': '0 0 25px rgba(248, 113, 113, 0.15)',
+                    },
+                    animation: { 'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite' },
+                },
+            },
+        }
+    </script>
+
+    <style>
+        /* --- ANIMASI & EFEK KACA MEWAH --- */
+        @keyframes slideDown { from { opacity: 0; transform: scale(0.96) translateY(-15px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; backdrop-filter: blur(0px); } to { opacity: 1; backdrop-filter: blur(12px); } }
+        
+        .animate-slide-down { animation: slideDown 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #060a12; }
+        ::-webkit-scrollbar-thumb { background: #111d33; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0ea5e9; }
+        
+        .glass-dark { background: rgba(11, 19, 34, 0.6); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.03); }
+        input, select, textarea, button, tr { transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+        input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25); border-color: rgba(14, 165, 233, 0.5) !important; outline: none; background: rgba(255,255,255,0.04) !important; }
+        
+        .hover-lift { transition: all 0.5s cubic-bezier(0.25, 1, 0.25, 1); }
+        .hover-lift:hover { transform: translateY(-5px) scale(1.01); border-color: rgba(14, 165, 233, 0.25); box-shadow: 0 25px 50px -15px rgba(0,0,0,0.6), 0 0 30px rgba(14, 165, 233, 0.1); }
+
+        /* --- MODE CETAK PDF (PUTIH BERSIH & FORMAL) --- */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; color: black !important; padding: 0 !important; margin: 0 !important; font-family: 'Times New Roman', Times, serif; }
+            @page { size: A4; margin: 15mm; }
+            
+            .print-container { width: 100% !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; height: auto !important;}
+            .print-only { display: block !important; }
+            
+            /* Mengubah kotak mewah menjadi kotak tabel biasa untuk kertas */
+            .glass-dark { background: transparent !important; border: none !important; backdrop-filter: none !important; color: black !important; box-shadow: none !important; }
+            h1, h2, h3, h4, p, span, td, th { color: black !important; }
+            
+            table { width: 100% !important; border-collapse: collapse !important; margin-top: 15px; }
+            th { background: #f1f5f9 !important; color: black !important; border: 1px solid #cbd5e1 !important; font-size: 11pt !important; padding: 8px !important; font-weight: bold; }
+            td { border: 1px solid #cbd5e1 !important; color: black !important; font-size: 10pt !important; padding: 8px !important; }
+            
+            /* Struk Kasir Thermal Tetap Ukuran Thermal */
+            .thermal-print-area { position: absolute !important; left: 0 !important; top: 0 !important; width: 54mm !important; padding: 2mm !important; margin: 0 !important; background: white !important; color: black !important; box-shadow: none !important; border: none !important; font-family: monospace !important; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body class="bg-velvet-950 text-slate-300 m-0 p-0 font-sans antialiased selection:bg-sapphire-500/20 selection:text-sapphire-400">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ==================== GRAFIK MEWAH ====================
+        function AnalyticsChart({ pemasukan, pengeluaran, laba }) {
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+
+            useEffect(() => {
+                if (!chartRef.current) return;
+                if (chartInstance.current) chartInstance.current.destroy();
+                const ctx = chartRef.current.getContext('2d');
+                chartInstance.current = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Pemasukan', 'Pengeluaran', 'Keuntungan'],
+                        datasets: [{
+                            data: [pemasukan, pengeluaran, laba],
+                            backgroundColor: ['rgba(52, 211, 153, 0.2)', 'rgba(248, 113, 113, 0.2)', 'rgba(14, 165, 233, 0.2)'],
+                            borderColor: ['#34d399', '#f87171', '#0ea5e9'],
+                            borderWidth: 2, borderRadius: 12,
+                        }]
+                    },
+                    options: { 
+                        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, 
+                        scales: { 
+                            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#64748b', font: { size: 10 } } }, 
+                            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 12, weight: '600' } } } 
+                        } 
+                    }
+                });
+                return () => { if (chartInstance.current) chartInstance.current.destroy(); };
+            }, [pemasukan, pengeluaran, laba]);
+
+            return <canvas ref={chartRef}></canvas>;
+        }
+
+        // ==================== APLIKASI UTAMA ====================
+        function App() {
+            const [userRole, setUserRole] = useState(localStorage.getItem('bm_role') || null);
+            const [loggedInUser, setLoggedInUser] = useState(localStorage.getItem('bm_username') || '');
+            
+            const [activeTab, setActiveTab] = useState(() => {
+                const role = localStorage.getItem('bm_role');
+                return role === 'owner' ? 'laporan' : 'dashboard';
+            });
+
+            const [loginUsername, setLoginUsername] = useState('');
+            const [loginPassword, setLoginPassword] = useState('');
+
+            const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+            const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+            const [confirmDialog, setConfirmDialog] = useState({ show: false, message: '', onConfirm: null });
+            
+            const [startDate, setStartDate] = useState('');
+            const [endDate, setEndDate] = useState('');
+            const [isLangganan, setIsLangganan] = useState(false);
+
+            const [editingPart, setEditingPart] = useState(null);
+            const [editingExpense, setEditingExpense] = useState(null);
+            const [editingMekanik, setEditingMekanik] = useState(null);
+            const [newMekanikPosisi, setNewMekanikPosisi] = useState('');
+
+            const [showPartModal, setShowPartModal] = useState(false);
+            const [showExpenseModal, setShowExpenseModal] = useState(false);
+            const [showReceiptModal, setShowReceiptModal] = useState(false);
+            const [showMekanikModal, setShowMekanikModal] = useState(false);
+            const [lastInvoice, setLastInvoice] = useState(null);
+
+            const [customerName, setCustomerName] = useState('');
+            const [customerPhone, setCustomerPhone] = useState(''); 
+            const [platNomor, setPlatNomor] = useState('');
+            const [tipeMobil, setTipeMobil] = useState('Pajero Sport');
+            const [selectedMekanik, setSelectedMekanik] = useState('');
+            const [searchQuery, setSearchQuery] = useState('');
+            const [paymentMethod, setPaymentMethod] = useState('Tunai');
+            const [cashReceived, setCashReceived] = useState('');
+            const [cart, setCart] = useState([]);
+
+            const [newKode, setNewKode] = useState(''); const [newNama, setNewNama] = useState('');
+            const [newKategori, setNewKategori] = useState('Oli & Filter'); const [newHarga, setNewHarga] = useState('');
+            const [newStok, setNewStok] = useState(''); const [selectedFile, setSelectedFile] = useState(null);
+            const [expKategori, setExpKategori] = useState('Operasional'); const [expKeterangan, setExpKeterangan] = useState('');
+            const [expNominal, setExpNominal] = useState(''); const [newMekanikNama, setNewMekanikNama] = useState('');
+
+            const [spareparts, setSpareparts] = useState([]); const [expenses, setExpenses] = useState([]);
+            const [mekaniks, setMekaniks] = useState([]); const [transactions, setTransactions] = useState([]);
+
+            const [services] = useState([
+                { id: 'S1', nama: 'Scan & Reset ECU', harga: 150000 }, { id: 'S2', nama: 'Pembersihan Ruang Bakar', harga: 350000 },
+                { id: 'S3', nama: 'Servis Injektor Diesel', harga: 250000 }, { id: 'S4', nama: 'Kuras Oli Transmisi', harga: 200000 },
+                { id: 'S5', nama: 'Servis AC & Isi Freon', harga: 300000 }
+            ]);
+
+            const API_URL = "api.php";
+
+            const triggerToast = (message, type = 'success') => { setToast({ show: true, message, type }); setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3500); };
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                fetch(`${API_URL}?action=login`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: loginUsername, password: loginPassword })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        localStorage.setItem('bm_role', data.role);
+                        localStorage.setItem('bm_username', data.username);
+                        setUserRole(data.role); setLoggedInUser(data.username);
+                        setActiveTab(data.role === 'owner' ? 'laporan' : 'dashboard');
+                        triggerToast('Berhasil Masuk!', 'success');
+                    } else { triggerToast(data.message || 'Sandi salah!', 'error'); }
+                })
+                .catch(err => {
+                    if (['admin', 'owner', 'kasir'].includes(loginUsername)) {
+                        localStorage.setItem('bm_role', loginUsername); localStorage.setItem('bm_username', loginUsername);
+                        setUserRole(loginUsername); setActiveTab(loginUsername === 'owner' ? 'laporan' : 'dashboard');
+                        triggerToast('Akses Offline Aktif!', 'success');
+                    } else { triggerToast('Koneksi ke database gagal!', 'error'); }
+                });
+            };
+
+            const fetchDatabaseLive = () => {
+                fetch(`${API_URL}?action=get_initial_data`).then(res => res.json()).then(data => {
+                    if (data.status === "success") {
+                        setSpareparts(data.spareparts); setExpenses(data.expenses); setMekaniks(data.mekaniks); setTransactions(data.transactions);
+                        if (data.mekaniks.length > 0 && !selectedMekanik) setSelectedMekanik(data.mekaniks[0].nama);
+                    }
+                }).catch(err => console.error("Koneksi API terputus.", err));
+            };
+
+            useEffect(() => { if (userRole) fetchDatabaseLive(); }, [userRole, activeTab]);
+
+            // CRUD BARANG
+            const openEditPart = (item) => { setEditingPart(item); setNewKode(item.kode); setNewNama(item.nama); setNewKategori(item.kategori); setNewHarga(item.harga); setNewStok(item.stok); setShowPartModal(true); };
+            const handleSaveSparepart = (e) => {
+                e.preventDefault();
+                if (editingPart) { fetch(`${API_URL}?action=update_sparepart`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id: editingPart.id, kode: newKode, nama: newNama, kategori: newKategori, harga: parseInt(newHarga), stok: parseInt(newStok) }) }).then(res => res.json()).then(() => { fetchDatabaseLive(); setShowPartModal(false); setEditingPart(null); triggerToast("Barang berhasil diubah!", "success"); });
+                } else { const formData = new FormData(); formData.append('kode', newKode); formData.append('nama', newNama); formData.append('kategori', newKategori); formData.append('harga', newHarga); formData.append('stok', newStok); if (selectedFile) formData.append('img', selectedFile); fetch(`${API_URL}?action=add_sparepart`, { method: "POST", body: formData }).then(res => res.json()).then(() => { fetchDatabaseLive(); setShowPartModal(false); triggerToast("Barang ditambahkan!", "success"); }); }
+            };
+            const askDeleteSparepart = (id) => { setConfirmDialog({ show: true, message: "Hapus barang ini secara permanen?", onConfirm: () => { fetch(`${API_URL}?action=delete_sparepart`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).then(() => { fetchDatabaseLive(); triggerToast("Barang terhapus.", "success"); }); setConfirmDialog({ show: false, message: '', onConfirm: null }); }}); };
+
+            // CRUD PENGELUARAN & MEKANIK
+            const openEditExpense = (item) => { setEditingExpense(item); setExpKategori(item.kategori); setExpKeterangan(item.keterangan); setExpNominal(item.nominal); setShowExpenseModal(true); };
+            const handleSaveExpense = (e) => {
+                e.preventDefault();
+                if (editingExpense) { fetch(`${API_URL}?action=update_expense`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingExpense.id, kategori: expKategori, keterangan: expKeterangan, nominal: parseInt(expNominal), tanggal: editingExpense.tanggal }) }).then(() => { fetchDatabaseLive(); setShowExpenseModal(false); setEditingExpense(null); triggerToast("Pengeluaran diubah.", "success"); });
+                } else { fetch(`${API_URL}?action=add_expense`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kategori: expKategori, keterangan: expKeterangan, nominal: parseInt(expNominal), tanggal: new Date().toISOString().split('T')[0] }) }).then(() => { fetchDatabaseLive(); setShowExpenseModal(false); triggerToast("Pengeluaran dicatat.", "success"); }); }
+            };
+            const askDeleteExpense = (id) => { setConfirmDialog({ show: true, message: "Hapus catatan pengeluaran ini?", onConfirm: () => { fetch(`${API_URL}?action=delete_expense`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).then(() => { fetchDatabaseLive(); triggerToast("Data dihapus.", "success"); }); setConfirmDialog({ show: false, message: '', onConfirm: null }); }}); };
+const openEditMekanik = (item) => {
+    setEditingMekanik(item);
+    setNewMekanikNama(item.nama);
+    setNewMekanikPosisi(item.posisi || 'Mekanik');
+    setShowMekanikModal(true);
+};            const handleSaveMekanik = (e) => {
+    e.preventDefault();
+    const payload = { nama: newMekanikNama, posisi: newMekanikPosisi };
+    if (editingMekanik) {
+        payload.id = editingMekanik.id;
+        fetch(`${API_URL}?action=update_mekanik`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        }).then(() => {
+            fetchDatabaseLive();
+            setShowMekanikModal(false);
+            setEditingMekanik(null);
+            triggerToast("Profil mekanik diubah.", "success");
+        });
+    } else {
+        fetch(`${API_URL}?action=add_mekanik`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        }).then(() => {
+            fetchDatabaseLive();
+            setShowMekanikModal(false);
+            triggerToast("Mekanik baru didaftarkan.", "success");
+        });
+    }
+};
+
+            // KASIR & TRANSAKSI
+            const addToCart = (item, isService = false) => {
+                if (!isService && item.stok === 0) return triggerToast("Gagal: Stok gudang habis!", "error");
+                const existing = cart.find(c => c.id === item.id && c.isService === isService);
+                if (existing) {
+                    if (!isService && existing.qty >= item.stok) return triggerToast("Melebihi sisa stok!", "error");
+                    setCart(cart.map(c => (c.id === item.id && c.isService === isService) ? { ...c, qty: c.qty + 1 } : c));
+                } else { setCart([...cart, { ...item, qty: 1, isService }]); }
+                triggerToast(`${item.nama} ditambahkan.`, "success");
+            };
+            const removeFromCart = (id, isService) => { setCart(cart.filter(c => !(c.id === id && c.isService === isService))); };
+
+            const checkoutCart = (metodePay) => {
+                if (cart.length === 0) return;
+                if (!customerName || !platNomor) return triggerToast("Lengkapi nama pelanggan dan plat nomor!", "error");
+                
+                const finalSubtotal = cart.reduce((acc, item) => acc + (item.harga * item.qty), 0);
+                const finalDiscount = isLangganan ? Math.round(finalSubtotal * 0.1) : 0;
+                const finalTotal = finalSubtotal - finalDiscount;
+                const uangDiterima = metodePay === 'Tunai' ? parseInt(cashReceived || 0) : finalTotal;
+                
+                if (metodePay === 'Tunai' && uangDiterima < finalTotal) return triggerToast("Uang yang diterima kurang!", "error");
+
+                const invoicePayload = {
+                    id: 'INV-' + Math.floor(1000 + Math.random() * 9000), tanggal: new Date().toISOString().split('T')[0],
+                    customer: customerName, phone: customerPhone, mobil: tipeMobil, plat: platNomor.toUpperCase(),
+                    total: finalTotal, diskon: finalDiscount, metode: metodePay, uangBayar: uangDiterima, kembalian: uangDiterima - finalTotal,
+                    mekanik: cart.some(item => item.isService) ? selectedMekanik : '-', items: [...cart]
+                };
+
+                fetch(`${API_URL}?action=checkout_cart`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(invoicePayload) })
+                .then(res => res.json()).then(resData => {
+                    if (resData.status === "success") {
+                        setLastInvoice(invoicePayload); setCart([]); setCustomerName(''); setCustomerPhone(''); setPlatNomor(''); setCashReceived(''); setIsLangganan(false);
+                        setShowReceiptModal(true); fetchDatabaseLive(); triggerToast("Transaksi berhasil disimpan!", "success");
+                    } else { triggerToast("Gagal: " + resData.message, "error"); }
+                }).catch(() => triggerToast("Koneksi kasir terganggu", "error"));
+            };
+
+            const sendWhatsAppReceipt = (invoice) => {
+                if (!invoice.phone) return triggerToast("Nomor HP pelanggan kosong!", "error");
+                let cleanedPhone = invoice.phone.trim().replace(/[^0-9]/g, ''); if (cleanedPhone.startsWith('0')) cleanedPhone = '62' + cleanedPhone.slice(1);
+                let itemText = invoice.items.map(item => `- ${item.nama} (${item.qty}x) = Rp ${(item.harga * item.qty).toLocaleString('id-ID')}`).join('\n');
+                let message = `*BERLIAN MOTOR BSD*\n=========================\n*Nota:* ${invoice.id}\n*Tgl:* ${invoice.tanggal}\n*Plggn:* ${invoice.customer}\n*Kendaraan:* ${invoice.mobil} / ${invoice.plat}\n*Mekanik:* ${invoice.mekanik}\n=========================\n\n*Rincian:*\n${itemText}\n\n=========================\n`;
+                if (invoice.diskon > 0) message += `*Diskon Langganan:* -Rp ${invoice.diskon.toLocaleString('id-ID')}\n`;
+                message += `*TOTAL:* Rp ${invoice.total.toLocaleString('id-ID')}\n*Metode:* ${invoice.metode}\n`;
+                message += `=========================\n_Terima kasih atas kunjungan Anda._`; window.open(`https://wa.me/${cleanedPhone}?text=${encodeURIComponent(message)}`, '_blank');
+            };
+
+            // ==================== FUNGSI CETAK STRUK (BARU) ====================
+            const printReceipt = (invoice) => {
+                // Buka jendela baru untuk cetak
+                const printWindow = window.open('', '_blank', 'width=400,height=600');
+                if (!printWindow) {
+                    alert('Izinkan pop-up untuk mencetak struk.');
+                    return;
+                }
+
+                // Jika items kosong, beri pesan
+                const items = invoice.items || [];
+                let itemsHtml = '';
+                if (items.length === 0) {
+                    itemsHtml = '<div style="text-align:center;color:#999;padding:10px;">Tidak ada item</div>';
+                } else {
+                    itemsHtml = items.map(item => `
+                        <div style="margin-bottom:4px;">
+                            <div style="font-weight:bold;font-size:11px;">${item.nama}</div>
+                            <div style="display:flex;justify-content:space-between;font-size:10px;color:#555;">
+                                <span>${item.qty} x Rp ${item.harga.toLocaleString('id-ID')}</span>
+                                <span>Rp ${(item.harga * item.qty).toLocaleString('id-ID')}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                const htmlContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Struk - ${invoice.id}</title>
+                    <style>
+                        body { font-family: 'Courier New', monospace; margin: 0; padding: 10px; width: 58mm; margin: 0 auto; }
+                        .header { text-align: center; margin-bottom: 12px; }
+                        .header h2 { margin: 0; font-size: 14px; letter-spacing: 2px; }
+                        .header p { margin: 2px 0; font-size: 9px; color: #666; }
+                        .divider { border-top: 1px dashed #999; margin: 8px 0; }
+                        .info { font-size: 10px; margin-bottom: 8px; }
+                        .info div { display: flex; justify-content: space-between; }
+                        .items { border-top: 1px dashed #999; border-bottom: 1px dashed #999; padding: 6px 0; margin: 6px 0; max-height: 200px; overflow-y: auto; }
+                        .total { font-weight: bold; font-size: 13px; display: flex; justify-content: space-between; margin-top: 4px; }
+                        .payment { font-size: 10px; }
+                        .footer { text-align: center; font-size: 8px; color: #888; margin-top: 12px; border-top: 1px dashed #999; padding-top: 6px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h2>BERLIAN MOTOR</h2>
+                        <p>Jl. BSD Autoparts Blok D16</p>
+                        <p>Telp. 0812-3456-7890</p>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="info">
+                        <div><span>Nota</span><span>${invoice.id}</span></div>
+                        <div><span>Tgl</span><span>${invoice.tanggal}</span></div>
+                        <div><span>Pelanggan</span><span>${invoice.customer}</span></div>
+                        <div><span>Mobil</span><span>${invoice.plat} - ${invoice.mobil || ''}</span></div>
+                        <div><span>Mekanik</span><span>${invoice.mekanik || '-'}</span></div>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="items">
+                        ${itemsHtml}
+                    </div>
+                    <div class="total">
+                        <span>TOTAL</span>
+                        <span>Rp ${invoice.total.toLocaleString('id-ID')}</span>
+                    </div>
+                    ${invoice.diskon > 0 ? `<div style="display:flex;justify-content:space-between;font-size:10px;color:#888;"><span>Diskon</span><span>-Rp ${invoice.diskon.toLocaleString('id-ID')}</span></div>` : ''}
+                    <div class="payment">
+                        <div style="display:flex;justify-content:space-between;"><span>Bayar (${invoice.metode})</span><span>Rp ${invoice.uangBayar.toLocaleString('id-ID')}</span></div>
+                        ${invoice.metode === 'Tunai' ? `<div style="display:flex;justify-content:space-between;"><span>Kembali</span><span>Rp ${invoice.kembalian.toLocaleString('id-ID')}</span></div>` : ''}
+                    </div>
+                    <div class="footer">
+                        Terima Kasih Atas Kunjungan Anda
+                    </div>
+                </body>
+                </html>
+                `;
+
+                printWindow.document.write(htmlContent);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+                // Biarkan jendela terbuka agar user bisa melihat hasil cetak, atau bisa ditutup otomatis setelah print:
+                // printWindow.onafterprint = function() { printWindow.close(); };
+            };
+
+            // KALKULASI DATA REAL-TIME
+            const currentSubtotal = cart.reduce((acc, item) => acc + (item.harga * item.qty), 0);
+            const currentDiscount = isLangganan ? Math.round(currentSubtotal * 0.1) : 0;
+            const currentTotalWithDiscount = currentSubtotal - currentDiscount;
+
+            const filteredTransactions = transactions.filter(t => (!startDate || t.tanggal >= startDate) && (!endDate || t.tanggal <= endDate));
+            const filteredExpenses = expenses.filter(e => (!startDate || e.tanggal >= startDate) && (!endDate || e.tanggal <= endDate));
+            const lowStockItems = spareparts.filter(item => item.stok <= 3);
+            
+            const totalPemasukan = filteredTransactions.reduce((acc, item) => acc + item.total, 0);
+            const totalPengeluaran = filteredExpenses.reduce((acc, item) => acc + item.nominal, 0);
+            const totalLabaBersih = totalPemasukan - totalPengeluaran;
+            const filteredParts = spareparts.filter(p => p.nama.toLowerCase().includes(searchQuery.toLowerCase()) || p.kode.toLowerCase().includes(searchQuery.toLowerCase()));
+
+            // ================= TAMPILAN LOGIN (MEWAH) =================
+            if (!userRole) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center bg-velvet-950 p-4 relative overflow-hidden">
+                        {/* Efek Cahaya Belakang */}
+                        <div className="absolute top-[-10%] right-[-10%] w-[600px] h-[600px] bg-sapphire-500/5 rounded-full blur-[160px] pointer-events-none"></div>
+                        <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-[140px] pointer-events-none"></div>
+                        
+                        <div className="glass-dark p-10 md:p-12 rounded-[2.5rem] shadow-premium max-w-md w-full animate-slide-up relative z-10">
+                            <div className="text-center mb-8">
+                                <img src="uploads/logo bm.jpeg" alt="Logo" className="w-24 h-24 mx-auto mb-6 rounded-full object-cover shadow-glow-sapphire border-2 border-sapphire-500/20" />
+                                <h2 className="text-3xl font-display font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sapphire-400 via-blue-200 to-blue-600">BERLIAN MOTOR</h2>
+                                <p className="text-[10px] text-sapphire-400 font-bold uppercase tracking-widest mt-2">Sistem Manajemen Bengkel</p>
+                            </div>
+                            <form onSubmit={handleLogin} className="space-y-5">
+                                <div><label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Nama Pengguna</label><input type="text" value={loginUsername} onChange={e => setLoginUsername(e.target.value)} className="w-full px-4 py-3 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white focus:bg-white/[0.03]" required placeholder="Masukkan ID..." /></div>
+                                <div><label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Kata Sandi</label><input type="password" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} className="w-full px-4 py-3 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white focus:bg-white/[0.03]" required placeholder="••••••••" /></div>
+                                <button type="submit" className="w-full py-4 mt-6 bg-gradient-to-r from-sapphire-600 to-blue-500 text-white font-black rounded-xl text-xs uppercase tracking-widest hover-lift shadow-glow-sapphire">Masuk ke Sistem</button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="flex bg-velvet-950 min-h-screen text-slate-300 font-sans antialiased relative">
+                    
+                    {/* NOTIFIKASI TOAST */}
+                    {toast.show && (<div className={`fixed top-6 right-6 z-[100] px-6 py-4 rounded-2xl shadow-premium animate-slide-down text-xs font-bold backdrop-blur-xl border ${toast.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{toast.message}</div>)}
+                    
+                    {/* DIALOG KONFIRMASI (MEWAH) */}
+                    {confirmDialog.show && (
+                        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[90] animate-fade-in">
+                            <div className="glass-dark border border-sapphire-500/20 rounded-[2rem] p-8 max-w-sm w-full shadow-premium animate-slide-down text-center">
+                                <p className="text-white text-sm mb-6 leading-relaxed font-medium">{confirmDialog.message}</p>
+                                <div className="flex gap-3">
+                                    <button onClick={() => setConfirmDialog({ show: false, message: '', onConfirm: null })} className="flex-1 py-3 bg-white/[0.02] border border-white/5 text-slate-400 rounded-xl text-xs font-bold uppercase hover:text-white hover:bg-white/[0.05]">Batal</button>
+                                    <button onClick={confirmDialog.onConfirm} className="flex-1 py-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-xs font-bold uppercase hover:bg-red-500/20">Ya, Hapus</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MENU SAMPING (SIDEBAR MEWAH) */}
+                    <div className={`no-print glass-dark border-r border-white/5 flex flex-col justify-between p-6 transition-all duration-500 h-screen sticky top-0 z-40 ${isSidebarOpen ? 'w-72' : 'hidden'}`}>
+                        <div className="space-y-8">
+                            <div className="flex items-center gap-4 pb-6 border-b border-white/5">
+                                <img src="uploads/logo bm.jpeg" className="w-12 h-12 rounded-full object-cover shadow-glow-sapphire border border-sapphire-500/30" />
+                                <div><h1 className="font-display font-black text-sm tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-sapphire-400 to-blue-200">BERLIAN MOTOR</h1><span className="text-[10px] text-sapphire-400 font-bold uppercase tracking-widest">Akun: {userRole}</span></div>
+                            </div>
+                            <nav className="space-y-2">
+                                {['dashboard', 'sparepart', 'mekanik', 'kasir', 'riwayat', 'pengeluaran', 'laporan'].map((tab) => {
+                                    if (userRole === 'kasir' && !['dashboard', 'kasir', 'riwayat'].includes(tab)) return null;
+                                    if (userRole === 'owner' && tab !== 'laporan') return null; // Owner dikunci di laporan
+                                    
+                                    const labels = { 'dashboard': 'Beranda', 'sparepart': 'Stok Barang', 'mekanik': 'Data Mekanik', 'kasir': 'Kasir Transaksi', 'riwayat': 'Riwayat Nota', 'pengeluaran': 'Pengeluaran Kas', 'laporan': 'Laporan Keuangan' };
+                                    return (
+                                        <button key={tab} onClick={() => setActiveTab(tab)} className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-xs font-bold tracking-wide uppercase transition-all ${activeTab === tab ? 'bg-gradient-to-r from-sapphire-500/20 to-transparent border-l-2 border-sapphire-500 text-sapphire-400 shadow-sm translate-x-1' : 'text-slate-400 hover:bg-white/[0.02] hover:text-white hover:translate-x-1'}`}>
+                                            {labels[tab]}
+                                        </button>
+                                    );
+                                })}
+                            </nav>
+                        </div>
+                        <button onClick={() => { localStorage.clear(); window.location.reload(); }} className="w-full py-3.5 bg-red-500/5 border border-red-500/15 hover:bg-red-500/10 text-red-400 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-all">Keluar Akun</button>
+                    </div>
+
+                    {/* KONTEN UTAMA */}
+                    <div className="flex-1 p-8 overflow-y-auto h-screen relative scroll-smooth print-container">
+                        
+                        <div className="no-print flex items-center gap-4 mb-8 pb-6 border-b border-white/5 relative z-10">
+                            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-11 h-11 bg-white/[0.02] border border-white/5 rounded-xl text-slate-400 hover:text-sapphire-400 flex items-center justify-center hover:scale-105 transition-all">☰</button>
+                            <div><h2 className="text-2xl font-display font-black text-white capitalize">{activeTab.replace('-', ' ')}</h2><span className="text-[10px] text-slate-500 uppercase tracking-widest">Sistem Operasional Bengkel</span></div>
+                        </div>
+
+                        {/* --- VIEW: BERANDA (DASHBOARD) --- */}
+                        {activeTab === 'dashboard' && (
+                            <div className="space-y-8 animate-slide-up relative z-10">
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                    {[
+                                        { title: 'Total Barang', value: `${spareparts.length} Item`, border: 'border-blue-500/20', text: 'text-blue-400' },
+                                        { title: 'Pemasukan', value: `Rp ${totalPemasukan.toLocaleString('id-ID')}`, border: 'border-emerald-500/20', text: 'text-emerald-400' },
+                                        { title: 'Pengeluaran', value: `Rp ${totalPengeluaran.toLocaleString('id-ID')}`, border: 'border-red-500/20', text: 'text-red-400' },
+                                        { title: 'Laba Bersih', value: `Rp ${totalLabaBersih.toLocaleString('id-ID')}`, border: 'border-sapphire-500/30', text: 'text-sapphire-400' },
+                                    ].map((card, idx) => (
+                                        <div key={idx} className="glass-dark rounded-[2rem] p-6 border border-white/5 hover-lift relative overflow-hidden shadow-lg">
+                                            <div className={`absolute left-0 top-0 h-full w-[3px] bg-gradient-to-b ${card.border.replace('border-', 'from-')} rounded-l-3xl`}></div>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{card.title}</p>
+                                            <h3 className={`text-2xl font-display font-black mt-3 ${card.text}`}>{card.value}</h3>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="md:col-span-2 glass-dark p-6 rounded-[2rem] shadow-lg border border-white/5">
+                                        <h3 className="text-xs font-bold text-sapphire-400 uppercase tracking-widest mb-6">Grafik Arus Keuangan</h3>
+                                        <div className="h-64 relative w-full"><AnalyticsChart pemasukan={totalPemasukan} pengeluaran={totalPengeluaran} laba={totalLabaBersih} /></div>
+                                    </div>
+                                    <div className="glass-dark border border-white/5 p-6 rounded-[2rem] shadow-lg flex flex-col">
+                                        <h3 className="text-xs font-bold text-red-400 uppercase tracking-widest mb-6">Peringatan Stok Habis</h3>
+                                        <div className="space-y-3 overflow-y-auto flex-1 pr-1 custom-scrollbar">
+                                            {lowStockItems.length === 0 ? (<div className="h-full flex items-center justify-center text-slate-500 text-xs italic">Semua stok gudang aman.</div>) : (
+                                                lowStockItems.map(item => (
+                                                    <div key={item.id} className="p-4 bg-white/[0.01] border border-red-500/10 rounded-xl flex justify-between items-center hover:border-red-500/30 transition-all">
+                                                        <div><p className="text-xs font-bold text-white">{item.nama}</p></div>
+                                                        <span className="px-3 py-1 bg-red-500/10 text-red-400 rounded-lg text-xs font-bold">Sisa: {item.stok}</span>
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- VIEW: KASIR --- */}
+                        {activeTab === 'kasir' && (
+                            <div className="space-y-6 animate-slide-up relative z-10 no-print">
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    <div className="lg:col-span-2 space-y-6">
+                                        
+                                        {/* FORM DATA PELANGGAN */}
+                                        <div className="glass-dark p-6 rounded-[2rem] grid grid-cols-1 md:grid-cols-2 gap-4 border border-white/5">
+                                            <div className="col-span-1 md:col-span-2">
+                                                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Kategori Pelanggan</label>
+                                                <div className="flex gap-2 p-1 bg-white/[0.01] rounded-xl border border-white/5">
+                                                    <button type="button" onClick={() => setIsLangganan(false)} className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${!isLangganan ? 'bg-slate-700 text-white shadow-md' : 'text-slate-500 hover:text-white'}`}>Pelanggan Biasa</button>
+                                                    <button type="button" onClick={() => setIsLangganan(true)} className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${isLangganan ? 'bg-gradient-to-r from-sapphire-600 to-blue-500 text-white shadow-glow-sapphire' : 'text-sapphire-400/50 hover:text-sapphire-400'}`}>Pelanggan Tetap (Diskon 10%)</button>
+                                                </div>
+                                            </div>
+                                            <div><label className="block text-xs font-bold text-slate-400 uppercase mb-2">Nama Pemilik</label><input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} className="w-full px-4 py-3 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white" /></div>
+                                            <div><label className="block text-xs font-bold text-slate-400 uppercase mb-2">Kontak WhatsApp</label><input type="text" value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} className="w-full px-4 py-3 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white" /></div>
+                                            <div><label className="block text-xs font-bold text-slate-400 uppercase mb-2">Model Mobil</label><select value={tipeMobil} onChange={e => setTipeMobil(e.target.value)} className="w-full px-4 py-3 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white [&>option]:bg-velvet-950"><option>Outlander</option><option>Pajero Sport</option><option>Xpander</option><option>Triton</option><option>Lainnya</option></select></div>
+                                            <div><label className="block text-xs font-bold text-slate-400 uppercase mb-2">Plat Nomor</label><input type="text" value={platNomor} onChange={e => setPlatNomor(e.target.value)} className="w-full px-4 py-3 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white uppercase font-mono tracking-wider" /></div>
+                                            <div className="col-span-1 md:col-span-2"><label className="block text-xs font-bold text-sapphire-400 uppercase mb-2">Pilih Mekanik Servis</label><select value={selectedMekanik} onChange={e => setSelectedMekanik(e.target.value)} className="w-full px-4 py-3 bg-sapphire-500/10 border border-sapphire-500/20 rounded-xl text-sm text-sapphire-400 font-bold [&>option]:bg-velvet-950"><option value="-">Tanpa Jasa Mekanik (Hanya Beli Barang)</option>{mekaniks.map(mek => <option key={mek.id} value={mek.nama}>{mek.nama}</option>)}</select></div>
+                                        </div>
+
+                                        {/* LAYANAN SERVIS */}
+                                        <div className="glass-dark p-6 rounded-[2rem] border border-white/5">
+                                            <h3 className="text-xs font-bold uppercase text-sapphire-400 mb-4 tracking-widest border-b border-white/5 pb-2">Jasa Servis Tersedia</h3>
+                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                                {services.map(srv => (
+                                                    <button key={srv.id} onClick={() => addToCart(srv, true)} className="bg-white/[0.01] p-4 rounded-2xl border border-white/5 text-left hover:border-sapphire-500/30 hover:bg-white/[0.02] transition-all group">
+                                                        <p className="font-bold text-xs text-white leading-tight">{srv.nama}</p>
+                                                        <p className="text-xs font-bold text-emerald-400 font-mono mt-2">Rp {srv.harga.toLocaleString('id-ID')}</p>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* KATALOG BARANG */}
+                                        <div className="glass-dark p-6 rounded-[2rem] border border-white/5">
+                                            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 border-b border-white/5 pb-3 gap-3">
+                                                <h3 className="text-xs font-bold uppercase text-sapphire-400 tracking-widest">Katalog Barang Gudang</h3>
+                                                <input type="text" placeholder="Cari barang..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="px-4 py-2 bg-white/[0.01] border border-white/5 rounded-xl text-xs text-white w-full md:w-64" />
+                                            </div>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
+                                                {filteredParts.map(prod => (
+                                                    <div key={prod.id} className="bg-white/[0.01] p-3 rounded-2xl border border-white/5 flex gap-4 items-center hover:border-sapphire-500/20 group">
+                                                        <img src={prod.img} className="w-16 h-16 rounded-xl object-cover border border-white/5" />
+                                                        <div className="flex-1">
+                                                            <p className="font-bold text-xs text-white line-clamp-1">{prod.nama}</p>
+                                                            <p className="text-xs font-bold text-emerald-400 font-mono mt-1">Rp {prod.harga.toLocaleString('id-ID')}</p>
+                                                            <p className="text-[10px] text-slate-500 mt-1">Stok: {prod.stok} Unit</p>
+                                                        </div>
+                                                        <button onClick={() => addToCart(prod, false)} className="px-4 py-2 bg-sapphire-500/10 text-sapphire-400 border border-sapphire-500/20 rounded-xl text-xs font-bold hover:bg-sapphire-500 hover:text-white transition-colors">Pilih</button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* PANEL KERANJANG KANAN */}
+                                    <div className="glass-dark border border-sapphire-500/20 p-6 rounded-[2rem] space-y-4 h-fit sticky top-6 shadow-premium relative overflow-hidden">
+                                        <div className="absolute -top-12 -right-12 w-36 h-36 bg-sapphire-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                                        <h3 className="text-xs font-bold text-sapphire-400 border-b border-white/5 pb-4 uppercase tracking-widest flex justify-between">Keranjang Belanja <span>🛒</span></h3>
+                                        
+                                        {cart.length === 0 ? (<div className="py-12 text-center opacity-50"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Keranjang Kosong</p></div>) : (
+                                            <div className="space-y-3 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
+                                                {cart.map((item, idx) => (
+                                                    <div key={idx} className="flex justify-between items-center p-3 bg-white/[0.01] border border-white/5 rounded-xl">
+                                                        <div><p className="text-xs font-bold text-white mb-1">{item.nama}</p><p className="text-xs text-sapphire-400 font-mono">{item.qty} x Rp {item.harga.toLocaleString('id-ID')}</p></div>
+                                                        <button onClick={() => removeFromCart(item.id, item.isService)} className="w-8 h-8 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500 hover:text-white flex items-center justify-center font-bold">✖</button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        <div className="border-t border-white/5 pt-4 space-y-3 text-sm relative z-10">
+                                            <div className="flex justify-between text-slate-400"><span>Subtotal:</span><span className="font-mono">Rp {currentSubtotal.toLocaleString('id-ID')}</span></div>
+                                            {isLangganan && <div className="flex justify-between text-sapphire-400 font-bold px-3 py-2 bg-sapphire-500/10 border border-sapphire-500/20 rounded-xl"><span>Diskon Langganan:</span><span className="font-mono">- Rp {currentDiscount.toLocaleString('id-ID')}</span></div>}
+                                            <div className="flex justify-between items-center font-bold text-white border-t border-white/5 pt-4"><span className="uppercase text-[11px] tracking-widest">Total Bayar:</span><span className="text-2xl text-transparent bg-clip-text bg-gradient-to-r from-sapphire-400 to-blue-300 font-display font-black drop-shadow">Rp {currentTotalWithDiscount.toLocaleString('id-ID')}</span></div>
+                                            
+                                            <div className="pt-2">
+                                                <div className="flex gap-2 p-1 bg-white/[0.02] border border-white/5 rounded-xl">
+                                                    {['Tunai', 'Transfer', 'QRIS'].map(m => (
+                                                        <button key={m} onClick={() => { setPaymentMethod(m); setCashReceived(''); }} className={`flex-1 py-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${paymentMethod === m ? 'bg-sapphire-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}>{m}</button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            
+                                            {paymentMethod === 'Tunai' && (
+                                                <div className="grid grid-cols-2 gap-3 pt-2">
+                                                    <div><label className="block text-[9px] font-bold text-slate-400 uppercase mb-2">Uang Diterima</label><input type="number" value={cashReceived} onChange={e => setCashReceived(e.target.value)} className="w-full px-3 py-2 bg-white/[0.01] border border-white/5 rounded-xl text-sm text-white font-mono" /></div>
+                                                    <div><label className="block text-[9px] font-bold text-slate-400 uppercase mb-2">Kembalian</label><div className="w-full px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-sm text-emerald-400 font-bold font-mono">Rp {window.Math.max(0, (window.parseInt(cashReceived || 0) - currentTotalWithDiscount)).toLocaleString('id-ID')}</div></div>
+                                                </div>
+                                            )}
+                                            
+                                            <button onClick={() => checkoutCart(paymentMethod)} className="w-full py-4 mt-2 bg-gradient-to-r from-sapphire-600 to-blue-500 text-white font-bold rounded-xl text-xs uppercase tracking-widest hover-lift shadow-glow-sapphire transition-all">Simpan Transaksi</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- VIEW: LAPORAN (UNTUK OWNER) + CETAK PDF PUTIH BERSIIH --- */}
+                        {activeTab === 'laporan' && (
+                            <div className="space-y-8 animate-slide-up relative z-10">
+                                
+                                {/* TAMPILAN WEB (MODE GELAP MEWAH) */}
+                                <div className="no-print">
+                                    <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-5 border-b border-white/5 pb-8 mb-6">
+                                        <div>
+                                            <h1 className="text-4xl font-display font-black text-transparent bg-clip-text bg-gradient-to-r from-sapphire-400 to-blue-200">Laporan Keuangan</h1>
+                                            <p className="text-slate-400 text-[11px] uppercase tracking-widest mt-2 font-bold">Ringkasan Pemasukan dan Pengeluaran Bengkel</p>
+                                        </div>
+                                        <div className="flex flex-col md:flex-row items-end gap-4 w-full md:w-auto">
+                                            <div className="bg-slate-900/50 border border-white/5 p-4 rounded-2xl shadow-xl">
+                                                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest mb-2 block">Pilih Tanggal:</span>
+                                                <div className="flex items-center gap-2">
+                                                    <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="bg-velvet-950 px-3 py-2 rounded-xl text-xs text-sapphire-400 border border-white/5" />
+                                                    <span className="text-slate-600">—</span>
+                                                    <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="bg-velvet-950 px-3 py-2 rounded-xl text-xs text-sapphire-400 border border-white/5" />
+                                                </div>
+                                            </div>
+                                            <button onClick={() => window.print()} className="px-6 py-5 bg-gradient-to-r from-sapphire-600 to-blue-500 text-white text-[11px] font-black rounded-xl uppercase tracking-widest shadow-glow-sapphire hover-lift">🖨️ CETAK DOKUMEN PDF</button>
+                                        </div>
+                                    </div>
+
+                                    {/* SUMMARY CARDS */}
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                                        <div className="glass-dark border-t-4 border-emerald-500 p-8 rounded-[2rem] shadow-lg">
+                                            <p className="text-emerald-400/80 text-[10px] font-bold uppercase tracking-widest mb-3">📈 Total Pemasukan</p>
+                                            <h3 className="text-4xl font-display font-black text-emerald-400">Rp {totalPemasukan.toLocaleString('id-ID')}</h3>
+                                        </div>
+                                        <div className="glass-dark border-t-4 border-red-500 p-8 rounded-[2rem] shadow-lg">
+                                            <p className="text-red-400/80 text-[10px] font-bold uppercase tracking-widest mb-3">📉 Total Pengeluaran</p>
+                                            <h3 className="text-4xl font-display font-black text-red-400">Rp {totalPengeluaran.toLocaleString('id-ID')}</h3>
+                                        </div>
+                                        <div className="glass-dark border-t-4 border-sapphire-500 p-8 rounded-[2rem] bg-sapphire-900/10 shadow-lg">
+                                            <p className="text-sapphire-400/80 text-[10px] font-bold uppercase tracking-widest mb-3">👑 Keuntungan Bersih (Laba)</p>
+                                            <h3 className="text-4xl font-display font-black text-white">Rp {totalLabaBersih.toLocaleString('id-ID')}</h3>
+                                        </div>
+                                    </div>
+
+                                    {/* GRAFIK */}
+                                    <div className="glass-dark p-8 rounded-[2rem] shadow-lg border border-white/5 mb-8">
+                                        <h3 className="text-xs font-bold text-sapphire-400 uppercase tracking-widest mb-6 border-b border-white/5 pb-4">Grafik Arus Kas Bengkel</h3>
+                                        <div className="h-72"><AnalyticsChart pemasukan={totalPemasukan} pengeluaran={totalPengeluaran} laba={totalLabaBersih} /></div>
+                                    </div>
+
+                                    {/* TABEL RINCIAN (TRANSAKSI & PENGELUARAN) */}
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                                        <div className="glass-dark rounded-[2rem] border border-white/5 overflow-hidden shadow-lg">
+                                            <div className="p-6 border-b border-white/5 bg-white/[0.02]">
+                                                <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Rincian Pemasukan Transaksi</h3>
+                                            </div>
+                                            <div className="max-h-80 overflow-y-auto custom-scrollbar">
+                                                <table className="w-full text-left text-sm text-slate-300">
+                                                    <thead className="bg-white/[0.02] text-[10px] uppercase font-bold text-slate-400 sticky top-0">
+                                                        <tr><th className="p-4">Tanggal</th><th className="p-4">Pelanggan</th><th className="p-4 text-right">Nominal</th></tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-white/[0.02]">
+                                                        {filteredTransactions.map(trx => (
+                                                            <tr key={trx.id} className="hover:bg-white/[0.02]">
+                                                                <td className="p-4 font-mono text-slate-400">{trx.tanggal}</td>
+                                                                <td className="p-4 font-bold text-white">{trx.customer} <span className="text-[10px] text-slate-500 ml-1 font-normal">({trx.plat})</span></td>
+                                                                <td className="p-4 text-right font-mono text-emerald-400 font-bold">Rp {trx.total.toLocaleString('id-ID')}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <div className="glass-dark rounded-[2rem] border border-white/5 overflow-hidden shadow-lg">
+                                            <div className="p-6 border-b border-white/5 bg-white/[0.02]">
+                                                <h3 className="text-xs font-bold text-red-400 uppercase tracking-widest">Rincian Pengeluaran Kas</h3>
+                                            </div>
+                                            <div className="max-h-80 overflow-y-auto custom-scrollbar">
+                                                <table className="w-full text-left text-sm text-slate-300">
+                                                    <thead className="bg-white/[0.02] text-[10px] uppercase font-bold text-slate-400 sticky top-0">
+                                                        <tr><th className="p-4">Tanggal</th><th className="p-4">Keterangan</th><th className="p-4 text-right">Nominal</th></tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-white/[0.02]">
+                                                        {filteredExpenses.map(exp => (
+                                                            <tr key={exp.id} className="hover:bg-white/[0.02]">
+                                                                <td className="p-4 font-mono text-slate-400">{exp.tanggal}</td>
+                                                                <td className="p-4"><p className="font-bold text-white">{exp.kategori}</p><p className="text-[10px] text-slate-500">{exp.keterangan}</p></td>
+                                                                <td className="p-4 text-right font-mono text-red-400 font-bold">Rp {exp.nominal.toLocaleString('id-ID')}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* TABEL DATA SPAREPART */}
+                                    <div className="glass-dark rounded-[2rem] border border-white/5 overflow-hidden shadow-lg mb-8">
+                                        <div className="p-6 border-b border-white/5 bg-white/[0.02] flex justify-between items-center">
+                                            <h3 className="text-xs font-bold text-sapphire-400 uppercase tracking-widest">Laporan Data & Stok Barang Gudang</h3>
+                                            <span className="text-[10px] font-mono bg-sapphire-500/20 text-sapphire-400 px-3 py-1.5 rounded-lg border border-sapphire-500/20">Total: {spareparts.length} Item</span>
+                                        </div>
+                                        <div className="max-h-96 overflow-y-auto custom-scrollbar">
+                                            <table className="w-full text-left text-sm text-slate-300">
+                                                <thead className="bg-white/[0.02] text-[10px] uppercase font-bold text-slate-400 sticky top-0">
+                                                    <tr><th className="p-4">Kode Barang</th><th className="p-4">Nama Barang</th><th className="p-4">Kategori</th><th className="p-4 text-right">Harga Jual</th><th className="p-4 text-center">Sisa Stok</th></tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-white/[0.02]">
+                                                    {spareparts.map(item => (
+                                                        <tr key={item.id} className="hover:bg-white/[0.02]">
+                                                            <td className="p-4 font-mono text-slate-400">{item.kode}</td>
+                                                            <td className="p-4 font-bold text-white">{item.nama}</td>
+                                                            <td className="p-4 text-xs">{item.kategori}</td>
+                                                            <td className="p-4 text-right font-mono text-emerald-400">Rp {item.harga.toLocaleString('id-ID')}</td>
+                                                            <td className="p-4 text-center">
+                                                                <span className={`px-3 py-1 rounded-lg text-xs font-bold ${item.stok <= 3 ? 'bg-red-500/20 text-red-400 border border-red-500/20' : 'bg-white/5 text-slate-300'}`}>{item.stok} Unit</span>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* =============================================================== */}
+                                {/* TAMPILAN CETAK PDF A4 (HANYA MUNCUL DI KERTAS / HITAM PUTIH BERSIIH) */}
+                                {/* =============================================================== */}
+                                <div className="print-only">
+                                    {/* KOP SURAT FORMAL */}
+                                    <div style={{ display: 'flex', alignItems: 'center', borderBottom: '4px solid black', paddingBottom: '15px', marginBottom: '25px' }}>
+                                        <img src="uploads/logo bm.jpeg" style={{ width: '85px', height: '85px', borderRadius: '50%', objectFit: 'cover', marginRight: '20px' }} />
+                                        <div>
+                                            <h1 style={{ fontSize: '24pt', fontWeight: 'bold', margin: '0', textTransform: 'uppercase' }}>BERLIAN MOTOR BSD</h1>
+                                            <p style={{ fontSize: '11pt', margin: '5px 0 0 0' }}>Pusat Layanan Servis & Suku Cadang Terpercaya</p>
+                                            <p style={{ fontSize: '10pt', margin: '2px 0 0 0', color: '#333' }}>Jl. Letnan Sutopo, BSD Autoparts Blok D No. 16, Tangerang Selatan</p>
+                                        </div>
+                                    </div>
+
+                                    <h2 style={{ textAlign: 'center', fontSize: '16pt', fontWeight: 'bold', textDecoration: 'underline', textTransform: 'uppercase', marginBottom: '8px' }}>LAPORAN KEUANGAN BENGKEL</h2>
+                                    <p style={{ textAlign: 'center', fontSize: '11pt', marginBottom: '30px' }}>Periode: {startDate || 'Awal'} s/d {endDate || 'Hari Ini'}</p>
+
+                                    {/* TABEL TOTAL */}
+                                    <div style={{ marginBottom: '30px' }}>
+                                        <table className="print-table">
+                                            <tbody>
+                                                <tr><td style={{ width: '60%', padding: '10px' }}>Total Pemasukan (Pendapatan Servis & Barang)</td><td style={{ fontWeight: 'bold', textAlign: 'right', padding: '10px' }}>Rp {totalPemasukan.toLocaleString('id-ID')}</td></tr>
+                                                <tr><td style={{ padding: '10px' }}>Total Pengeluaran (Belanja Bengkel & Operasional)</td><td style={{ fontWeight: 'bold', textAlign: 'right', padding: '10px' }}>Rp {totalPengeluaran.toLocaleString('id-ID')}</td></tr>
+                                                <tr style={{ backgroundColor: '#f3f4f6' }}><td style={{ fontWeight: 'bold', fontSize: '12pt', padding: '10px' }}>KEUNTUNGAN BERSIH (LABA)</td><td style={{ fontWeight: 'bold', textAlign: 'right', fontSize: '14pt', padding: '10px' }}>Rp {totalLabaBersih.toLocaleString('id-ID')}</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    {/* TABEL RINCIAN KIRI KANAN (Transaksi & Pengeluaran) */}
+                                    <div style={{ display: 'flex', gap: '20px', marginBottom: '30px' }}>
+                                        <div style={{ width: '50%' }}>
+                                            <h3 style={{ fontSize: '11pt', fontWeight: 'bold', backgroundColor: '#e5e7eb', padding: '8px', border: '1px solid black', marginBottom: '0', textAlign: 'center' }}>RINCIAN PEMASUKAN</h3>
+                                            <table className="print-table" style={{ fontSize: '9pt', marginTop: '0' }}>
+                                                <thead><tr><th>Tanggal</th><th>Pelanggan / Plat</th><th style={{ textAlign: 'right' }}>Nominal</th></tr></thead>
+                                                <tbody>
+                                                    {filteredTransactions.map(trx => (<tr key={trx.id}><td>{trx.tanggal}</td><td>{trx.customer} ({trx.plat})</td><td style={{ textAlign: 'right' }}>Rp {trx.total.toLocaleString('id-ID')}</td></tr>))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div style={{ width: '50%' }}>
+                                            <h3 style={{ fontSize: '11pt', fontWeight: 'bold', backgroundColor: '#e5e7eb', padding: '8px', border: '1px solid black', marginBottom: '0', textAlign: 'center' }}>RINCIAN PENGELUARAN</h3>
+                                            <table className="print-table" style={{ fontSize: '9pt', marginTop: '0' }}>
+                                                <thead><tr><th>Tanggal</th><th>Keterangan</th><th style={{ textAlign: 'right' }}>Nominal</th></tr></thead>
+                                                <tbody>
+                                                    {filteredExpenses.map(exp => (<tr key={exp.id}><td>{exp.tanggal}</td><td>{exp.kategori} - {exp.keterangan}</td><td style={{ textAlign: 'right' }}>Rp {exp.nominal.toLocaleString('id-ID')}</td></tr>))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    {/* TABEL DATA SPAREPART (CETAK) */}
+                                    <div style={{ marginBottom: '40px' }}>
+                                        <h3 style={{ fontSize: '11pt', fontWeight: 'bold', backgroundColor: '#e5e7eb', padding: '8px', border: '1px solid black', marginBottom: '0', textAlign: 'center' }}>DATA & STOK BARANG GUDANG</h3>
+                                        <table className="print-table" style={{ fontSize: '9pt', marginTop: '0' }}>
+                                            <thead><tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th style={{ textAlign: 'right' }}>Harga Jual</th><th style={{ textAlign: 'center' }}>Sisa Stok</th></tr></thead>
+                                            <tbody>
+                                                {spareparts.map(item => (
+                                                    <tr key={item.id}>
+                                                        <td>{item.kode}</td>
+                                                        <td>{item.nama}</td>
+                                                        <td>{item.kategori}</td>
+                                                        <td style={{ textAlign: 'right' }}>Rp {item.harga.toLocaleString('id-ID')}</td>
+                                                        <td style={{ textAlign: 'center' }}>{item.stok} Unit</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    {/* AREA TANDA TANGAN */}
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '50px' }}>
+                                        <div style={{ width: '250px', textAlign: 'center' }}>
+                                            <p style={{ marginBottom: '5px', fontSize: '11pt' }}>Tangerang Selatan, {new Date().toLocaleDateString('id-ID')}</p>
+                                            <p style={{ fontSize: '11pt' }}>Mengetahui & Mengesahkan,</p>
+                                            <div style={{ height: '90px' }}></div>
+                                            <p style={{ fontWeight: 'bold', textDecoration: 'underline', textTransform: 'uppercase', fontSize: '11pt' }}>Pemilik Bengkel</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- VIEW TABEL: BARANG, MEKANIK, PENGELUARAN, RIWAYAT --- */}
+                        {['sparepart', 'mekanik', 'pengeluaran', 'riwayat'].includes(activeTab) && (
+                            <div className="glass-dark p-8 rounded-[2rem] border border-white/5 animate-slide-up no-print shadow-lg">
+                                <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/5">
+                                    <h3 className="font-bold text-white text-xl capitalize tracking-wide">Data {activeTab.replace('sparepart', 'Stok Barang')}</h3>
+                                    {activeTab === 'sparepart' && userRole !== 'kasir' && <button onClick={() => { setEditingPart(null); setNewKode(''); setNewNama(''); setNewHarga(''); setNewStok(''); setSelectedFile(null); setShowPartModal(true); }} className="px-5 py-3 bg-sapphire-600 hover:bg-sapphire-500 text-white rounded-xl text-xs font-bold shadow-glow-sapphire transition-all">+ Tambah Barang Baru</button>}
+                                    {activeTab === 'mekanik' && userRole !== 'kasir' && <button onClick={() => { setEditingMekanik(null); setNewMekanikNama(''); setShowMekanikModal(true); }} className="px-5 py-3 bg-sapphire-600 hover:bg-sapphire-500 text-white rounded-xl text-xs font-bold shadow-glow-sapphire transition-all">+ Daftarkan Mekanik</button>}
+                                    {activeTab === 'pengeluaran' && userRole !== 'kasir' && <button onClick={() => { setEditingExpense(null); setExpKategori('Operasional'); setExpKeterangan(''); setExpNominal(''); setShowExpenseModal(true); }} className="px-5 py-3 bg-sapphire-600 hover:bg-sapphire-500 text-white rounded-xl text-xs font-bold shadow-glow-sapphire transition-all">+ Catat Kas Keluar</button>}
+                                </div>
+
+                                <div className="overflow-hidden rounded-xl border border-white/5">
+                                    <table className="w-full text-left text-sm text-slate-300">
+                                        <thead className="bg-white/[0.02] text-[10px] uppercase font-bold text-sapphire-400 tracking-widest border-b border-white/5">
+                                            {activeTab === 'sparepart' && <tr><th className="p-5">Kode</th><th className="p-5">Nama Barang</th><th className="p-5">Kategori</th><th className="p-5">Harga Jual</th><th className="p-5">Sisa Stok</th><th className="p-5 text-center">Aksi</th></tr>}
+                                            {activeTab === 'mekanik' && <tr><th className="p-5">ID</th><th className="p-5">Nama Mekanik</th><th className="p-5">Total Servis</th><th className="p-5">Total Komisi</th><th className="p-5 text-center">Aksi</th></tr>}
+                                            {activeTab === 'pengeluaran' && <tr><th className="p-5">Tanggal</th><th className="p-5">Kategori</th><th className="p-5">Keterangan</th><th className="p-5">Nominal</th><th className="p-5 text-center">Aksi</th></tr>}
+                                            {activeTab === 'riwayat' && <tr><th className="p-5">Nomor Nota</th><th className="p-5">Tanggal</th><th className="p-5">Nama Pelanggan</th><th className="p-5">Plat Mobil</th><th className="p-5">Total Tagihan</th><th className="p-5 text-center">Faktur</th></tr>}
+                                        </thead>
+                                        <tbody className="divide-y divide-white/[0.02]">
+                                            {activeTab === 'sparepart' && spareparts.map(item => <tr key={item.id} className="hover:bg-white/[0.02] transition-colors"><td className="p-5 font-mono text-slate-400">{item.kode}</td><td className="p-5 font-bold text-white">{item.nama}</td><td className="p-5"><span className="bg-white/5 px-2 py-1 rounded text-xs">{item.kategori}</span></td><td className="p-5 font-mono text-emerald-400">Rp {item.harga.toLocaleString('id-ID')}</td><td className="p-5"><span className={`px-3 py-1 rounded text-xs font-bold ${item.stok <= 3 ? 'bg-red-500/20 text-red-400 border border-red-500/20' : 'bg-white/5 text-white'}`}>{item.stok} Unit</span></td><td className="p-5 text-center space-x-3"><button onClick={() => openEditPart(item)} className="text-sapphire-400 font-bold hover:text-white transition-colors">Ubah</button><button onClick={() => askDeleteSparepart(item.id)} className="text-red-400 font-bold hover:text-white transition-colors">Hapus</button></td></tr>)}
+                                            {activeTab === 'mekanik' && mekaniks.map(mek => <tr key={mek.id} className="hover:bg-white/[0.02] transition-colors"><td className="p-5 font-mono text-slate-400">MEK-{mek.id}</td><td className="p-5 font-bold text-white">{mek.nama}</td><td className="p-5 text-slate-400">{mek.totalServis} Kasus</td><td className="p-5 font-mono text-emerald-400">Rp {mek.totalKomisi.toLocaleString('id-ID')}</td><td className="p-5 text-center"><button className="text-sapphire-400 font-bold hover:text-white transition-colors" onClick={() => openEditMekanik(mek)}>Ubah</button></td></tr>)}
+                                            {activeTab === 'pengeluaran' && filteredExpenses.map(exp => <tr key={exp.id} className="hover:bg-white/[0.02] transition-colors"><td className="p-5 font-mono text-slate-400">{exp.tanggal}</td><td className="p-5 font-bold text-white">{exp.kategori}</td><td className="p-5 text-slate-400">{exp.keterangan}</td><td className="p-5 font-mono text-red-400 font-bold">Rp {exp.nominal.toLocaleString('id-ID')}</td><td className="p-5 text-center space-x-3"><button onClick={() => openEditExpense(exp)} className="text-sapphire-400 font-bold hover:text-white transition-colors">Ubah</button><button onClick={() => askDeleteExpense(exp.id)} className="text-red-400 font-bold hover:text-white transition-colors">Hapus</button></td></tr>)}
+                                            {activeTab === 'riwayat' && filteredTransactions.map(trx => <tr key={trx.id} className="hover:bg-white/[0.02] transition-colors"><td className="p-5 font-mono text-sapphire-400 font-bold">{trx.id}</td><td className="p-5 font-mono text-slate-400">{trx.tanggal}</td><td className="p-5 font-bold text-white">{trx.customer}</td><td className="p-5 font-bold uppercase text-slate-400">{trx.plat}</td><td className="p-5 font-mono text-emerald-400 font-bold">Rp {trx.total.toLocaleString('id-ID')}</td><td className="p-5 text-center"><button onClick={() => { setLastInvoice(trx); setShowReceiptModal(true); }} className="px-4 py-2 bg-sapphire-500/10 text-sapphire-400 border border-sapphire-500/20 rounded-lg text-xs font-bold hover:bg-sapphire-500 hover:text-white transition-all">Lihat Nota</button></td></tr>)}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ======================= JENDELA MODAL EFEK KACA ======================= */}
+                    
+                    {showPartModal && (
+                        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[60] no-print animate-fade-in backdrop-blur-sm">
+                            <div className="glass-dark border border-sapphire-500/20 p-8 rounded-[2rem] w-full max-w-md animate-slide-down shadow-premium">
+                                <h3 className="text-xl font-bold text-white mb-6 border-b border-white/5 pb-4 tracking-wide">{editingPart ? 'Ubah Informasi Barang' : 'Tambah Barang Baru'}</h3>
+                                <form onSubmit={handleSaveSparepart} className="space-y-4">
+                                    <input type="text" placeholder="Kode Barang (Contoh: OL-001)" value={newKode} onChange={e => setNewKode(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" required />
+                                    <input type="text" placeholder="Nama Lengkap Barang" value={newNama} onChange={e => setNewNama(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" required />
+                                    <select value={newKategori} onChange={e => setNewKategori(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-slate-300 [&>option]:bg-velvet-950">
+                                        <option value="Oli & Filter">Oli & Filter</option><option value="Suku Cadang">Suku Cadang</option><option value="Aksesoris">Aksesoris</option>
+                                    </select>
+                                    <div className="flex gap-4">
+                                        <input type="number" placeholder="Harga Jual" value={newHarga} onChange={e => setNewHarga(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" required />
+                                        <input type="number" placeholder="Stok" value={newStok} onChange={e => setNewStok(e.target.value)} className="w-2/5 p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" required />
+                                    </div>
+                                    {!editingPart && (
+                                        <div>
+                                            <label className="block text-xs text-slate-400 font-bold mb-2 tracking-widest uppercase">Foto Barang</label>
+                                            <input type="file" accept="image/*" onChange={e => setSelectedFile(e.target.files[0])} className="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sapphire-500/20 file:text-sapphire-400 hover:file:bg-sapphire-500/30 transition-all cursor-pointer" />
+                                        </div>
+                                    )}
+                                    <div className="flex gap-3 pt-5 border-t border-white/5">
+                                        <button type="button" onClick={() => setShowPartModal(false)} className="flex-1 py-3.5 bg-white/[0.02] border border-white/5 text-slate-400 rounded-xl text-xs font-bold uppercase tracking-widest hover:text-white transition-all">Batal</button>
+                                        <button type="submit" className="flex-1 py-3.5 bg-gradient-to-r from-sapphire-600 to-blue-500 text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-glow-sapphire hover-lift">Simpan Data</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {showExpenseModal && (
+                        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[60] no-print animate-fade-in backdrop-blur-sm">
+                            <div className="glass-dark border border-sapphire-500/20 p-8 rounded-[2rem] w-full max-w-sm animate-slide-down shadow-premium">
+                                <h3 className="text-xl font-bold text-white mb-6 border-b border-white/5 pb-4 tracking-wide">{editingExpense ? 'Ubah Catatan Pengeluaran' : 'Catat Kas Keluar'}</h3>
+                                <form onSubmit={handleSaveExpense} className="space-y-4">
+                                    <select value={expKategori} onChange={e => setExpKategori(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-slate-300 [&>option]:bg-velvet-950">
+                                        <option value="Operasional">Operasional</option><option value="Gaji Mekanik">Gaji Mekanik</option><option value="Belanja Barang">Belanja Stok Barang</option>
+                                    </select>
+                                    <input type="text" placeholder="Deskripsi Lengkap (Contoh: Token PLN)" value={expKeterangan} onChange={e => setExpKeterangan(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" required />
+                                    <input type="number" placeholder="Nominal (Rp)" value={expNominal} onChange={e => setExpNominal(e.target.value)} className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" required />
+                                    <div className="flex gap-3 pt-5 border-t border-white/5">
+                                        <button type="button" onClick={() => setShowExpenseModal(false)} className="flex-1 py-3.5 bg-white/[0.02] border border-white/5 text-slate-400 rounded-xl text-xs font-bold uppercase tracking-widest hover:text-white transition-all">Batal</button>
+                                        <button type="submit" className="flex-1 py-3.5 bg-gradient-to-r from-sapphire-600 to-blue-500 text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-glow-sapphire hover-lift">Simpan Data</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+{showMekanikModal && (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[60] no-print animate-fade-in backdrop-blur-sm">
+        <div className="glass-dark border border-sapphire-500/20 p-8 rounded-[2rem] w-full max-w-sm animate-slide-down shadow-premium">
+            <h3 className="text-xl font-bold text-white mb-6 border-b border-white/5 pb-4 tracking-wide">{editingMekanik ? 'Ubah Profil Mekanik' : 'Daftarkan Mekanik'}</h3>
+            <form onSubmit={handleSaveMekanik} className="space-y-4">
+                <input 
+                    type="text" 
+                    placeholder="Nama Lengkap Mekanik" 
+                    value={newMekanikNama} 
+                    onChange={e => setNewMekanikNama(e.target.value)} 
+                    className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" 
+                    required 
+                />
+                {/* === TAMBAHAN INPUT POSISI === */}
+                <input 
+                    type="text" 
+                    placeholder="Posisi / Jabatan (contoh: KEPALA BENGKEL)" 
+                    value={newMekanikPosisi} 
+                    onChange={e => setNewMekanikPosisi(e.target.value)} 
+                    className="w-full p-3.5 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white" 
+                    required 
+                />
+                <div className="flex gap-3 pt-5 border-t border-white/5">
+                    <button type="button" onClick={() => setShowMekanikModal(false)} className="flex-1 py-3.5 bg-white/[0.02] border border-white/5 text-slate-400 rounded-xl text-xs font-bold uppercase tracking-widest hover:text-white transition-all">Batal</button>
+                    <button type="submit" className="flex-1 py-3.5 bg-gradient-to-r from-sapphire-600 to-blue-500 text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-glow-sapphire hover-lift">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+)}
+
+                    {/* STRUK KASIR (CETAK THERMAL MINI) */}
+                    {showReceiptModal && lastInvoice && (
+                        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[99] no-print animate-fade-in backdrop-blur-sm">
+                            <div className="bg-white rounded-[2rem] p-6 w-[300px] shadow-2xl animate-slide-down relative border border-slate-200">
+                                {/* Header Struk */}
+                                <div className="text-center mb-4">
+                                    <h3 className="font-black text-lg text-black uppercase tracking-widest">BERLIAN MOTOR</h3>
+                                    <p className="text-[10px] text-slate-500">Jl. BSD Autoparts Blok D16</p>
+                                    <div className="border-t border-dashed border-slate-300 my-3"></div>
+                                </div>
+
+                                {/* Info Transaksi */}
+                                <div className="mb-4 text-[10px] space-y-1 text-black">
+                                    <div className="flex justify-between"><span>Nota:</span><span className="font-bold">{lastInvoice.id}</span></div>
+                                    <div className="flex justify-between"><span>Tgl:</span><span>{lastInvoice.tanggal}</span></div>
+                                    <div className="flex justify-between"><span>Pelanggan:</span><span className="font-bold uppercase">{lastInvoice.customer}</span></div>
+                                    <div className="flex justify-between"><span>Mobil:</span><span className="uppercase">{lastInvoice.plat}</span></div>
+                                    <div className="flex justify-between"><span>Mekanik:</span><span className="font-bold">{lastInvoice.mekanik}</span></div>
+                                </div>
+
+                                {/* AREA SCROLLABLE UNTUK ITEM PANJANG */}
+                                <div className="border-t border-b border-dashed border-slate-300 py-3 mb-3 space-y-2 max-h-[250px] overflow-y-auto custom-scrollbar pr-2">
+                                    {lastInvoice.items && lastInvoice.items.length > 0 ? (
+                                        lastInvoice.items.map((item, idx) => (
+                                            <div key={idx}>
+                                                <div className="font-bold text-[11px] text-black">{item.nama}</div>
+                                                <div className="flex justify-between text-[10px] text-slate-600">
+                                                    <span>{item.qty} x {item.harga.toLocaleString('id-ID')}</span>
+                                                    <span>Rp {(item.harga * item.qty).toLocaleString('id-ID')}</span>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center text-slate-500 text-xs py-4">Tidak ada item</div>
+                                    )}
+                                </div>
+
+                                {/* Total */}
+                                {lastInvoice.diskon > 0 && <div className="flex justify-between font-bold text-[10px] mb-1 text-black"><span>DISKON:</span><span>-Rp {lastInvoice.diskon.toLocaleString('id-ID')}</span></div>}
+                                <div className="flex justify-between font-bold text-[13px] mt-1 border-b border-dashed border-slate-400 pb-2 mb-2 text-black"><span>TOTAL:</span><span>Rp {lastInvoice.total.toLocaleString('id-ID')}</span></div>
+                                
+                                <div className="flex justify-between text-[10px] text-black"><span>Bayar ({lastInvoice.metode}):</span><span>Rp {lastInvoice.uangBayar.toLocaleString('id-ID')}</span></div>
+                                {lastInvoice.metode === 'Tunai' && <div className="flex justify-between text-[10px] font-bold text-black"><span>Kembali:</span><span>Rp {lastInvoice.kembalian.toLocaleString('id-ID')}</span></div>}
+                                
+                                <div className="text-center mt-5 text-[9px] italic text-slate-500 border-t border-slate-200 pt-2">Terima Kasih Atas Kunjungan Anda</div>
+                                
+                                {/* Tombol Aksi */}
+                                <div className="mt-6 flex flex-col gap-2 no-print">
+                                    <button onClick={() => setShowReceiptModal(false)} className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-[10px] uppercase transition-all">Tutup</button>
+                                    <button onClick={() => printReceipt(lastInvoice)} className="w-full py-2.5 bg-sapphire-600 hover:bg-sapphire-500 text-white font-bold rounded-xl text-[10px] uppercase shadow-lg transition-all">
+                                        Cetak Struk
+                                    </button>
+                                    <button onClick={() => sendWhatsAppReceipt(lastInvoice)} className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-[10px] uppercase shadow-lg transition-all">Kirim ke WhatsApp</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
