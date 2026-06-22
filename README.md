@@ -1,2 +1,26 @@
-# berlian-motor-bsd
-Web-based Workshop Management System for Berlian Motor BSD. Features include spare part inventory management, mechanic management, service transactions, expense tracking, financial reports, and customer service records using PHP, MySQL, React, and Tailwind CSS.
+# Sistem Manajemen Bengkel Berlian Motor BSD
+
+Aplikasi berbasis web yang digunakan untuk membantu operasional Bengkel Berlian Motor BSD.
+
+## Fitur
+- Login Multi Role (Admin, Owner, Kasir)
+- Manajemen Sparepart
+- Manajemen Mekanik
+- Transaksi Servis dan Penjualan
+- Riwayat Transaksi
+- Pengelolaan Pengeluaran
+- Laporan Keuangan
+- Cetak Nota
+- Integrasi WhatsApp
+
+## Teknologi
+- HTML
+- React JS
+- Tailwind CSS
+- PHP Native
+- MySQL
+
+## Pengembang
+Reffanza Ramadhani
+Universitas Pamulang
+Teknik Informatika
